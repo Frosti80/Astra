@@ -1,3 +1,4 @@
+#include <cstdio>
 #pragma once
 #include "json.hpp"
 #include <algorithm>
@@ -80,6 +81,37 @@ struct Config {
     return c;
   }
 };
+static float &slider(Config &c, int i) {
+  float *v[] = {&c.speed,   &c.drag,      &c.gravity,  &c.stars.x,
+                &c.stars.y, &c.effects.w, &c.effects.z};
+  return *v[i];
+}
+inline nlohmann::json encode(Config c) {
+  auto hex = [](Vec v) -> std::string {
+    if (!v.w)
+      return "original";
+    char buf[8];
+    std::snprintf(
+        buf, sizeof(buf), "#%02X%02X%02X", unsigned(std::lround(v.x * 255)),
+        unsigned(std::lround(v.y * 255)), unsigned(std::lround(v.z * 255)));
+    return buf;
+  };
+  const char *gases[] = {"nitrogen-rich-air", "neon", "argon", "hydrogen",
+                         "oxygen"};
+  nlohmann::json j = {{"starColor", hex(c.starTint)},
+                      {"galaxyColor", hex(c.galaxyTint)},
+                      {"gas", gases[int(c.stars.z)]},
+                      {"entryFrequency", c.frequency == 1  ? "Medium"
+                                         : c.frequency < 1 ? "Low"
+                                                           : "High"},
+                      {"realisticStars", bool(c.stars.w)}};
+  const char *fields[] = {"entrySpeed",      "airResistance", "gravity",
+                          "starBrightness",  "starDensity",   "starTwinkle",
+                          "galaxyBrightness"};
+  for (int i = 0; i < 7; i++)
+    j[fields[i]] = round(slider(c, i) * 100) / 100.;
+  return j;
+}
 struct Flight {
   bool fast;
   float age = 0;

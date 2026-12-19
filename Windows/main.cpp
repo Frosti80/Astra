@@ -27,7 +27,8 @@ enum Action {
   Quit,
   Rate12,
   Rate16,
-  Rate24
+  Rate24,
+  Settings
 };
 struct Display {
   Rect r;
@@ -304,6 +305,7 @@ void resetWall(bool windowed) {
   InvalidateRect(wall, nullptr, FALSE);
   UpdateWindow(wall);
 }
+#include "Settings.hpp"
 void menu() {
   HMENU m = CreatePopupMenu();
   auto add = [&](int cmd, const wchar_t *text, bool marked = false) {
@@ -312,6 +314,8 @@ void menu() {
   AppendMenuW(m, MF_DISABLED | MF_GRAYED, 0,
               renderer.software ? L"Astra   /   Software"
                                 : L"Astra   /   Direct3D 11");
+  add(Settings, L"Settings...");
+  SetMenuDefaultItem(m, Settings, FALSE);
   add(Pause, paused ? L"Resume" : L"Pause");
   add(Attach,
       (!ready || preview) ? L"Apply to Desktop" : L"Reconnect to Desktop");
@@ -333,7 +337,9 @@ void menu() {
                           controller, nullptr);
   DestroyMenu(m);
   PostMessageW(controller, WM_NULL, 0, 0);
-  if (id == Quit)
+  if (id == Settings)
+    panel::show();
+  else if (id == Quit)
     PostMessageW(controller, WM_CLOSE, 0, 0);
   else if (id == Pause)
     paused = !paused;
@@ -343,6 +349,10 @@ void menu() {
     batterySaver = !batterySaver;
   else if (id == Reload) {
     readConfig();
+    if (panel::window) {
+      panel::model.cfg = scene.cfg;
+      panel::sync(panel::window);
+    }
     if (ready) {
       renderer.render(scene.tick(0));
       InvalidateRect(wall, nullptr, FALSE);
@@ -437,6 +447,8 @@ LRESULT CALLBACK controlProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
       return 0;
     case WM_DESTROY:
       ready = false;
+      if (panel::window)
+        DestroyWindow(panel::window);
       Shell_NotifyIconW(NIM_DELETE, &icon);
       WTSUnRegisterSessionNotification(wnd);
       if (IsWindow(wall))
@@ -467,7 +479,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int) {
     auto dir = fs::path(path).parent_path();
     configPath = dir / L"config.json";
     logPath = dir / L"Astra.log";
-    std::ofstream(logPath) << "Astra Windows x64 preview 0.1.1\n";
+    std::ofstream(logPath) << "Astra Windows x64 preview 0.2.0\n";
     try {
       readConfig();
     } catch (const std::exception &e) {
@@ -507,6 +519,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int) {
     SetTimer(controller, TICK, 1000 / fps, nullptr);
     MSG msg;
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+      if (panel::window && IsDialogMessageW(panel::window, &msg))
+        continue;
       TranslateMessage(&msg);
       DispatchMessageW(&msg);
     }

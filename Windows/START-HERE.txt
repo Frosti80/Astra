@@ -1,4 +1,4 @@
-ASTRA   /   Windows x64   /   0.1.1 preview
+ASTRA   /   Windows x64   /   0.2.0 preview
 Windows 10 or 11, 64-bit Intel or AMD. No installer or admin rights required.
 
 Quit any older Astra instance first. Preview opens only on request.
@@ -6,7 +6,10 @@ Quit any older Astra instance first. Preview opens only on request.
 1. Extract the ZIP to a writable folder on your Windows PC. Launch Astra.exe.
    The first launch compiles the graphics shader. Look for purple sparkles in
    the notification area (including the hidden icons under the arrow).
-2. Click the sparkles for Pause, Windowed Preview, Apply to Desktop, frame
+2. Click the sparkles and select Settings. The preview updates as you edit.
+   Apply saves changes to config.json and updates the desktop. Save also
+   closes Settings. Cancel discards edits made since the last Apply.
+   The tray menu also offers Pause, Windowed Preview, Apply to Desktop, frame
    rate, Pause on Battery, configuration, logs and Quit. Closing the preview
    window also quits Astra. Reopening Astra.exe applies the desktop again.
 3. Edit config.json and choose Reload Configuration. The included file is

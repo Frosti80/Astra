@@ -13,4 +13,4 @@ fi
 c++ -std=c++17 -I.build -O1 test.cpp -o .build/test
 .build/test
 x86_64-w64-mingw32-windres Astra.rc .build/res.o
-x86_64-w64-mingw32-g++ -std=c++17 -I.build -O2 -Wall -Wextra -municode -mwindows -static -s main.cpp .build/res.o -ld3d11 -ld3dcompiler_47 -lwtsapi32 -o .build/Astra.exe
+x86_64-w64-mingw32-g++ -std=c++17 -I.build -O2 -Wall -Wextra -municode -mwindows -static -s main.cpp .build/res.o -ld3d11 -ld3dcompiler_47 -lwtsapi32 -lcomdlg32 -lcomctl32 -o .build/Astra.exe

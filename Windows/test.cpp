@@ -20,6 +20,20 @@ int main() {
                     "../docs/lagoon.json", "../docs/ember.json"}) {
     std::ifstream file(path);
     s.cfg = Config::parse(nlohmann::json::parse(file));
+    auto saved = encode(s.cfg);
+    assert(encode(Config::parse(nlohmann::json::parse(saved.dump()))) == saved);
+    for (int i = 0; i < 5; i++) {
+      auto changed = s.cfg;
+      changed.stars.z = i;
+      changed.stars.w = i % 2;
+      changed.frequency = i == 0 ? .5f : 2;
+      changed.starTint = {1, 0, 1, 1};
+      changed.drag = 1.37f;
+      auto values = encode(changed);
+      assert(values["starColor"] == "#FF00FF" &&
+             values["airResistance"] == 1.37);
+      assert(encode(Config::parse(values)) == values);
+    }
     s.cfg.frequency = 2;
     for (int i = 0; i < 10000; i++) {
       Frame a = s.tick(.0625f);
