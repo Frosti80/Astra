@@ -1,0 +1,28 @@
+ASTRA   /   Windows x64   /   0.1.0 preview
+Windows 10 or 11, 64-bit Intel or AMD. No installer or admin rights required.
+
+1. Extract the ZIP to a writable folder on your Windows PC. Launch Astra.exe.
+   The first launch compiles the graphics shader. Look for purple sparkles in
+   the notification area (including the hidden icons under the arrow).
+2. Click the sparkles for Pause, Windowed Preview, Apply to Desktop, frame
+   rate, Pause on Battery, configuration, logs and Quit. Closing the preview
+   window also quits Astra. Reopening Astra.exe applies the desktop again.
+3. Edit config.json and choose Reload Configuration. The included file is
+   Violet. To try another preset, copy its JSON into config.json and reload.
+   Rate and pause controls last for the current session.
+4. Quit Astra to reveal your normal wallpaper. No startup entry is created.
+
+FIRST TEST
+Check desktop icons and right-click still work. Watch a meteor cross the
+sky, then try changing monitors or maximizing a game. On a virtual machine
+the menu may say Software (Direct3D WARP), which uses more CPU.
+
+If the desktop stays still, choose Windowed Preview. You can also launch
+Astra.exe --preview from a terminal in the extracted folder. If that works,
+the renderer is working. Try Apply to Desktop to reconnect to Explorer.
+If anything fails, save Astra.log from beside the EXE before reopening it.
+Include your Windows version (winver) and what you saw in preview mode.
+
+This is an unsigned development build. Windows may block unfamiliar apps.
+No network connection is required. Source is available with
+the separate development archive. See THIRD-PARTY.txt for JSON licensing.
