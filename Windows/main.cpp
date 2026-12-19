@@ -180,42 +180,94 @@ LRESULT CALLBACK surfaceProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
   }
   return DefWindowProcW(wnd, msg, wp, lp);
 }
+// Some Explorer builds reject a layered child created directly under Progman.
+// Retry with a hidden, already layered surface and attach it before showing it.
+HWND attachSurface(Host host, bool staged) {
+  const int w = GetSystemMetrics(SM_CXVIRTUALSCREEN),
+            h = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+  POINT pos{GetSystemMetrics(SM_XVIRTUALSCREEN),
+            GetSystemMetrics(SM_YVIRTUALSCREEN)};
+  MapWindowPoints(nullptr, host.parent, &pos, 1);
+  DWORD ex = WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW;
+  if (host.icons)
+    ex |= WS_EX_LAYERED;
+  record(staged ? "Attachment: staged SetParent" : "Attachment: direct child");
+  SetLastError(ERROR_SUCCESS);
+  HWND surface = CreateWindowExW(
+      ex, SKY, L"Astra", (staged ? WS_POPUP : WS_CHILD) | WS_CLIPSIBLINGS, 0, 0,
+      w, h, staged ? nullptr : host.parent, nullptr, GetModuleHandleW(nullptr),
+      nullptr);
+  auto failed = [&](const char *step, DWORD error) -> HWND {
+    record(std::string(step) + " failed, Win32=" + std::to_string(error));
+    if (surface)
+      DestroyWindow(surface);
+    return nullptr;
+  };
+  if (!surface)
+    return failed("CreateWindowEx", GetLastError());
+  if (host.icons) {
+    auto style = GetWindowLongPtrW(surface, GWL_EXSTYLE);
+    if (!(style & WS_EX_LAYERED))
+      return failed("Layered style missing", 0);
+    SetLastError(ERROR_SUCCESS);
+    if (!SetLayeredWindowAttributes(surface, 0, 255, LWA_ALPHA))
+      return failed("SetLayeredWindowAttributes", GetLastError());
+  }
+  if (staged) {
+    auto style = GetWindowLongPtrW(surface, GWL_STYLE);
+    SetLastError(ERROR_SUCCESS);
+    if (!SetWindowLongPtrW(surface, GWL_STYLE,
+                           (style & ~WS_POPUP) | WS_CHILD) &&
+        GetLastError())
+      return failed("SetWindowLongPtr", GetLastError());
+    SetLastError(ERROR_SUCCESS);
+    SetParent(surface, host.parent);
+    DWORD error = GetLastError();
+    if (GetParent(surface) != host.parent)
+      return failed("SetParent", error);
+  }
+  if (host.icons && GetParent(host.icons) != host.parent)
+    return failed("Icon view changed parent", 0);
+  SetLastError(ERROR_SUCCESS);
+  if (!SetWindowPos(surface, host.icons ? host.icons : HWND_BOTTOM, pos.x,
+                    pos.y, w, h, SWP_NOACTIVATE | SWP_FRAMECHANGED))
+    return failed("SetWindowPos", GetLastError());
+  if (GetParent(surface) != host.parent)
+    return failed("Unexpected parent", 0);
+  record("Desktop attachment succeeded");
+  return surface;
+}
+
 void resetWall(bool windowed) {
   ready = false;
   if (wall && IsWindow(wall))
     DestroyWindow(wall);
   wall = nullptr;
   Host host = windowed ? Host{} : desktop();
-  preview = !host.parent;
+  preview = windowed;
   if (!preview) {
-    int w = GetSystemMetrics(SM_CXVIRTUALSCREEN),
-        h = GetSystemMetrics(SM_CYVIRTUALSCREEN);
-    POINT pos{GetSystemMetrics(SM_XVIRTUALSCREEN),
-              GetSystemMetrics(SM_YVIRTUALSCREEN)};
-    MapWindowPoints(nullptr, host.parent, &pos, 1);
-    DWORD ex = WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT;
-    if (host.icons)
-      ex |= WS_EX_LAYERED;
-    wall = CreateWindowExW(ex, SKY, L"Astra", WS_CHILD | WS_CLIPSIBLINGS, pos.x,
-                           pos.y, w, h, host.parent, nullptr,
-                           GetModuleHandleW(nullptr), nullptr);
-    bool ok = wall != nullptr;
-    if (ok && host.icons)
-      ok = SetLayeredWindowAttributes(wall, 0, 255, LWA_ALPHA);
-    if (ok)
-      ok = SetWindowPos(wall, host.icons ? host.icons : HWND_BOTTOM, pos.x,
-                        pos.y, w, h, SWP_NOACTIVATE);
-    if (!ok) {
-      record("Wallpaper attachment failed: " + std::to_string(GetLastError()));
-      if (wall)
-        DestroyWindow(wall);
-      preview = true;
+    if (host.parent) {
+      wall = attachSurface(host, false);
+      if (!wall)
+        wall = attachSurface(host, true);
+    } else
+      record("No Explorer wallpaper host");
+    if (!wall) {
+      record("Attachment unavailable. Waiting for Apply to Desktop.");
+      NOTIFYICONDATAW notice = icon;
+      notice.uFlags = NIF_INFO;
+      notice.dwInfoFlags = NIIF_WARNING;
+      wcscpy_s(notice.szInfoTitle, L"Astra could not attach to Explorer");
+      wcscpy_s(
+          notice.szInfo,
+          L"Use the tray icon to retry Apply to Desktop or open View Log.");
+      Shell_NotifyIconW(NIM_MODIFY, &notice);
+      return;
     }
   }
   displays.clear();
   if (preview) {
-    record(windowed ? "Windowed preview"
-                    : "Desktop unavailable; fallback to windowed preview");
+    record("Windowed preview requested");
     wall = CreateWindowExW(
         0, SKY, L"Astra  |  Preview  -  Right-click for controls",
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 920, 540, nullptr,
@@ -240,6 +292,15 @@ void resetWall(bool windowed) {
   previous = GetTickCount64();
   ready = true;
   ShowWindow(wall, preview ? SW_SHOW : SW_SHOWNOACTIVATE);
+  if (!preview) {
+    RECT bounds{};
+    GetWindowRect(wall, &bounds);
+    record("Wallpaper bounds " + std::to_string(bounds.left) + "," +
+           std::to_string(bounds.top) + " " +
+           std::to_string(bounds.right - bounds.left) + "x" +
+           std::to_string(bounds.bottom - bounds.top) +
+           " visible=" + std::to_string(IsWindowVisible(wall)));
+  }
   InvalidateRect(wall, nullptr, FALSE);
   UpdateWindow(wall);
 }
@@ -252,7 +313,8 @@ void menu() {
               renderer.software ? L"Astra   /   Software"
                                 : L"Astra   /   Direct3D 11");
   add(Pause, paused ? L"Resume" : L"Pause");
-  add(Attach, preview ? L"Apply to Desktop" : L"Reconnect to Desktop");
+  add(Attach,
+      (!ready || preview) ? L"Apply to Desktop" : L"Reconnect to Desktop");
   add(Preview, L"Windowed Preview", preview);
   AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
   add(Rate12, L"12 fps", fps == 12);
@@ -281,8 +343,10 @@ void menu() {
     batterySaver = !batterySaver;
   else if (id == Reload) {
     readConfig();
-    renderer.render(scene.tick(0));
-    InvalidateRect(wall, nullptr, FALSE);
+    if (ready) {
+      renderer.render(scene.tick(0));
+      InvalidateRect(wall, nullptr, FALSE);
+    }
   } else if (id == Edit || id == Log) {
     auto path = (id == Edit ? configPath : logPath).wstring();
     wchar_t sys[MAX_PATH];
@@ -403,7 +467,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int) {
     auto dir = fs::path(path).parent_path();
     configPath = dir / L"config.json";
     logPath = dir / L"Astra.log";
-    std::ofstream(logPath) << "Astra Windows x64 preview 0.1\n";
+    std::ofstream(logPath) << "Astra Windows x64 preview 0.1.1\n";
     try {
       readConfig();
     } catch (const std::exception &e) {

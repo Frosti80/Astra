@@ -1,5 +1,7 @@
-ASTRA   /   Windows x64   /   0.1.0 preview
+ASTRA   /   Windows x64   /   0.1.1 preview
 Windows 10 or 11, 64-bit Intel or AMD. No installer or admin rights required.
+
+Quit any older Astra instance first. Preview opens only on request.
 
 1. Extract the ZIP to a writable folder on your Windows PC. Launch Astra.exe.
    The first launch compiles the graphics shader. Look for purple sparkles in
