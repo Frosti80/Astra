@@ -1,0 +1,14 @@
+{
+  "realisticStars": true,
+  "starColor": "#FFBE87",
+  "galaxyColor": "#EE6038",
+  "gas": "neon",
+  "airResistance": 1.0,
+  "gravity": 1.0,
+  "entryFrequency": "Medium",
+  "entrySpeed": 1.0,
+  "starBrightness": 1.0,
+  "starDensity": 1.8,
+  "starTwinkle": 1.0,
+  "galaxyBrightness": 1.8
+}
