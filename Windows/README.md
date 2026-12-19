@@ -1,5 +1,8 @@
 # Astra for Windows · x64 preview
 
+> **Windows preview · source only**
+> A local test build triggered Microsoft Defender's `Behavior:Win32/DefenseEvasion.A!ml` detection. The cause remains unresolved. No Windows executable is published. The existing macOS release is separate.
+
 Read [START-HERE.txt](START-HERE.txt) for the test procedure. The portable app embeds the shared galaxy texture, default JSON, and a Direct3D 11 compute shader generated from the Metal shader. Win32 draws the small rendered buffer with nearest-neighbor scaling. The shell adapter supports classic WorkerW and raised Progman layouts. Both depend on undocumented Explorer behavior and may need updates across Windows builds.
 
 Run `./build.sh` from macOS with MinGW-w64 (x86_64), a C++17 host compiler, Python 3, curl, and shasum. The script fetches the pinned JSON header, generates HLSL, runs the host-side simulation tests and cross-compiles `.build/Astra.exe`. Install glslc for an additional HLSL syntax check. The checked-in icon can be regenerated with Python and Pillow.

@@ -1,5 +1,8 @@
 # Astra
 
+> **Windows preview · source only**
+> A local test build triggered Microsoft Defender's `Behavior:Win32/DefenseEvasion.A!ml` detection. The cause remains unresolved. No Windows executable is published. The existing macOS release is separate.
+
 A pixel-art night sky for macOS. Meteors enter white-hot, bend toward the Dock, and leave fading trails as they cool. One continuous sky spans your displays.
 
 [Download for Apple silicon](https://github.com/Frosti80/Astra/releases/latest) · [Wallpaper gallery](docs/Gallery.md) · [Settings and configuration](docs/Settings.md)
